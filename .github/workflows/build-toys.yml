@@ -43,6 +43,12 @@ jobs:
           mkdir -p ../toys/sand
           cp -a dist/. ../toys/sand/
           cp LICENSE ../toys/sand/
+      - name: Configure ray optics subpath
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p=Path('optics/webpack.config.mjs'); s=p.read_text(); marker="      filename: 'simulator/main.js',"; assert marker in s; p.write_text(s.replace(marker, marker+"\n      publicPath: '/toys/optics/',", 1))
+          PYCODE
       - name: Build ray optics
         working-directory: optics
         run: |
@@ -51,7 +57,10 @@ jobs:
           test -f dist/simulator/index.html
           mkdir -p ../toys/optics
           cp -a dist/. ../toys/optics/
-          cp dist/simulator/index.html ../toys/optics/index.html
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p=Path('../toys/optics/index.html'); s=Path('dist/simulator/index.html').read_text(); s=s.replace('../img/', './img/').replace('../simulator/', './simulator/').replace('./manifest/', './simulator/manifest/'); p.write_text(s)
+          PYCODE
           cp LICENSE ../toys/optics/
       - name: Package
         run: tar -czf toys-extra.tar.gz toys
