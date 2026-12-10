@@ -1,0 +1,62 @@
+name: Build extra toys
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-toys.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: latest
+      - name: Fetch source repositories
+        run: |
+          git clone --depth 1 https://github.com/MaxBittker/sandspiel.git sand
+          git clone --depth 1 https://github.com/ricktu288/ray-optics.git optics
+      - name: Prepare sandspiel for its subpath
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('sand/webpack.config.js'); s=p.read_text(); assert 'publicPath: "/"' in s; s=s.replace('publicPath: "/"', 'publicPath: "/toys/sand/"'); s=s.replace('if (isProduction) {\n    plugins.push(', 'if (false) {\n    plugins.push('); p.write_text(s)
+          p=Path('sand/index.html'); s=p.read_text().replace('href="/assets/', 'href="/toys/sand/assets/').replace('href="/manifest.json"', 'href="/toys/sand/manifest.json"').replace('href="/styles.css"', 'href="/toys/sand/styles.css"'); p.write_text(s)
+          p=Path('sand/js/app.js'); s=p.read_text(); assert '<Router>' in s; p.write_text(s.replace('<Router>', '<Router basename="/toys/sand">'))
+          PY
+      - name: Build sandspiel
+        working-directory: sand
+        run: |
+          npm install --legacy-peer-deps --no-audit --no-fund
+          npm run build
+          test -f dist/index.html
+          mkdir -p ../toys/sand
+          cp -a dist/. ../toys/sand/
+          cp LICENSE ../toys/sand/
+      - name: Build ray optics
+        working-directory: optics
+        run: |
+          npm ci --omit=optional --no-audit --no-fund
+          npm run build-app
+          test -f dist/simulator/index.html
+          mkdir -p ../toys/optics
+          cp -a dist/. ../toys/optics/
+          cp dist/simulator/index.html ../toys/optics/index.html
+          cp LICENSE ../toys/optics/
+      - name: Package
+        run: tar -czf toys-extra.tar.gz toys
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toys-extra
+          path: toys-extra.tar.gz
+          if-no-files-found: error
