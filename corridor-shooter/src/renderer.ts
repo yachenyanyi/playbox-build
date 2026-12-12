@@ -1,3 +1,4 @@
+import {gunName,needed,threshold,perks} from './progression';
 import { CONFIG, type Weapon } from './config';
 import { gateContains } from './game';
 import type { AmplifierGate, Barrel, Bullet, GameEvent, GameState, Gate, Zombie } from './game';
@@ -363,7 +364,7 @@ export class Renderer {
 
     const label = barrel.rewardKind === 'ARMY' ? '+' + barrel.rewardValue
       : barrel.rewardKind === 'BOMB' ? view.rewardStyles.BOMB.label
-      : style.mark;
+      : barrel.rewardKind==='WEAPON'?style.mark:({PART:'升级',AIR:'空袭',DOUBLE:'双倍',SPLASH:'溅射',RESCUE:'救援',XP:'经验'})[barrel.rewardKind];
     ctx.strokeStyle = style.color;
     ctx.fillStyle = '#112334';
     ctx.lineWidth = 2;
@@ -424,11 +425,11 @@ export class Renderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `800 ${29 * scaleY}px system-ui, sans-serif`;
-    const label = locked ? '×' + gate.value : negative ? '−' + Math.abs(gate.value) : '+' + gate.value;
+    const label = gate.kind==='UPGRADE'?'零件':gate.kind==='REPAIR'?'修复':locked ? '×' + gate.value : negative ? '−' + Math.abs(gate.value) : '+' + gate.value;
     ctx.fillText(label, 0, -height * (multiplier && negative ? 0.34 : 0.48));
     if (multiplier && negative) {
       ctx.font = `700 ${12 * scaleY}px system-ui, sans-serif`;
-      ctx.fillText('×' + CONFIG.gates.multiplier + ' 锁', 0, -height * 0.75);
+      ctx.fillText('×' + CONFIG.gates.multiplier + (gate.guardId?' 先破盾':' 锁'), 0, -height * 0.75);
     }
     ctx.restore();
   }
@@ -441,7 +442,9 @@ export class Renderer {
 
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(unit, unit);
+    const size=enemy.kind==='boss'?2.25:enemy.kind==='giant'?1.35:1;
+    ctx.scale(unit*size,unit*size);
+
     ctx.fillStyle = '#0912179e';
     ctx.beginPath();
     ctx.ellipse(0, 0, 18, 5, 0, 0, Math.PI * 2);
@@ -481,6 +484,12 @@ export class Renderer {
       ctx.fillRect(2, -40, 3, 2);
     }
 
+    if(enemy.kind!=='normal'){
+      ctx.font='bold 16px system-ui';
+      ctx.textAlign='center';
+      ctx.fillStyle='#ffdf83';
+      ctx.fillText(({runner:'快',giant:'巨',shield:'盾',volatile:'爆',boss:'首领'})[enemy.kind],0,-61);
+    }
     if (enemy.hp < enemy.maxHp) {
       ctx.fillStyle = '#111d24';
       ctx.fillRect(-12, -52, 24, 3);
@@ -710,32 +719,44 @@ export class Renderer {
 
   private drawStatus(state: Readonly<GameState>): void {
     const { ctx, width, height } = this;
-    const top = 132;
-    if (state.amplifierRun || state.splitRun) {
-      const split = state.splitRun;
-      const run = split ?? state.amplifierRun;
-      const label = split ? '双道补给段' : '弹幕增殖门启动';
-      const side = run?.supplySide === -1 ? '左' : '右';
-      const opposite = side === '左' ? '右' : '左';
-      const detail = split ? side + '侧补给 · ' + opposite + '侧尸潮' : side + '侧 ×2 · ' + opposite + '侧 ×3';
-      const accent = split ? '#ffe5a5' : '#d5bbff';
-      const center = width / 2;
-      const panelWidth = Math.min(width - 32, 246);
-      ctx.fillStyle = '#101826f5';
-      ctx.strokeStyle = accent + 'a0';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(center - panelWidth / 2, top, panelWidth, 43, 8);
-      ctx.fill();
-      ctx.stroke();
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'center';
-      ctx.font = '800 13px system-ui, sans-serif';
-      ctx.fillStyle = accent;
-      ctx.fillText(label, center, top + 13, panelWidth - 14);
-      ctx.font = '600 11px system-ui, sans-serif';
-      ctx.fillStyle = palette.ink;
-      ctx.fillText(detail, center, top + 30, panelWidth - 14);
+    const s=state;
+    const lane=(s.splitRun??s.amplifierRun)?.supplySide;
+    const boss=s.enemies.find(e=>e.kind==='boss');
+    const panel=(y:number,label:string,color='#e6f5ff')=>{
+      ctx.fillStyle='#0b1825ef';
+      ctx.fillRect(16,y,width-32,21);
+      ctx.fillStyle=color;
+      ctx.font='bold 12px system-ui';
+      ctx.textAlign='center';
+      ctx.textBaseline='middle';
+      ctx.fillText(label,width/2,y+10,width-40);
+    };
+    const side=lane?(lane===1?'右':'左')+(s.splitRun?'补给':'×2')+' / '+(lane===1?'左':'右')+(s.splitRun?'尸潮':'×3'):'';
+    panel(126,'第'+s.chapter+'章 · '+s.phase+' '+side+'   防线压力 '+Math.floor(s.pressure)+'/100',s.pressure>=70?'#ff8686':'#a9ffdf');
+    panel(147,gunName(s)+'  零件 '+s.parts+'/'+needed(s)+'    Lv.'+s.level+'  经验 '+s.xp+'/'+threshold(s));
+    ctx.fillStyle='#7de3bd';
+    ctx.fillRect(16,168,(width-32)*Math.min(1,s.elapsed/3600),2);
+    if(boss){
+      const hp=boss.hp/boss.maxHp*3;
+      panel(171,'首领 ×'+Math.ceil(hp)+'   '+Math.ceil(boss.hp)+' / '+boss.maxHp,'#ff9999');
+      ctx.fillStyle='#ff6262';
+      ctx.fillRect(16,192,(width-32)*(hp-Math.ceil(hp)+1),4);
+    }
+    const buffs=Object.entries({援军:s.ally,空袭:s.air,双倍:s.double,溅射:s.explosive})
+      .filter(([,end])=>end>s.tick).map(([k,end])=>k+Math.ceil((end-s.tick)/60)+'秒');
+    if(buffs.length) panel(height-70,buffs.join(' · '),'#ffda91');
+    if(s.noticeUntil>s.tick) panel(height-94,s.notice,'#ffda91');
+    else if(s.tick<300) panel(height-94,'左右移动射门 · 漏怪积压到 100 会损兵');
+    if(s.choices.length){
+      const y=height*.42;
+      panel(y,'左右滑动选强化 · '+Math.ceil(s.choiceTicks/60)+' 秒后确认');
+      s.choices.forEach((k,i)=>{
+        const active=Math.round(s.cursor)+1===i;
+        ctx.fillStyle=active?'#a2ffdb':'#142433';
+        ctx.fillRect(i*width/3+2,y+24,width/3-4,52);
+        ctx.fillStyle=active?'#112332':'white';
+        ctx.fillText(perks[k],(i+.5)*width/3,y+50,width/3-10);
+      });
     }
 
     if (state.weapon !== 'RIFLE') {

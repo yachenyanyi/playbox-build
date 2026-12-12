@@ -22,7 +22,7 @@ const cause = element<HTMLElement>('cause');
 const renderer = new Renderer(canvas);
 const audio = new GameAudio();
 
-const bestKey = 'corridor-shooter-best-seconds';
+const bestKey = 'corridor-shooter-endless-best-seconds';
 const secondsPerTick = 1 / CONFIG.tickRate;
 const leftKeys = ['KeyA', 'ArrowLeft'];
 const rightKeys = ['KeyD', 'ArrowRight'];
@@ -87,7 +87,9 @@ function finish(): void {
   const seconds = Math.floor(state.tick / CONFIG.tickRate);
   survival.textContent = seconds + ' 秒';
   kills.textContent = String(state.kills);
-  cause.textContent = state.deathCause === 'gate' ? '负数门耗尽兵力' : '丧尸突破防线';
+  element('chapter').textContent=state.chapter+' / '+state.bosses;
+  element('breaches').textContent=state.breaches+' 次';
+  cause.textContent = state.deathCause==='breach'?'漏怪过多，防线失守':state.deathCause === 'gate' ? '负数门耗尽兵力' : '正面接触丧尸';
   result.hidden = false;
   restart.focus();
 }

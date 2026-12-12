@@ -1,29 +1,6 @@
 export type HeavyWeapon = 'GATLING' | 'LASER' | 'SHOTGUN';
 export type Weapon = 'RIFLE' | HeavyWeapon;
 
-type FormationPoint = { x: number; offset: number };
-
-const formations = {
-  SINGLE_SIDE_HORDE: [
-    { x: 0.29, offset: 0 }, { x: 0.52, offset: 2 },
-    { x: 0.77, offset: 0 }, { x: 0.9, offset: 5 },
-  ],
-  GATE_GUARD_HORDE: [
-    { x: 0.22, offset: 2 }, { x: 0.44, offset: 0 },
-    { x: 0.64, offset: 4 }, { x: 0.84, offset: 1 },
-    { x: 0.48, offset: 9 },
-  ],
-  HORIZONTAL_WALL: [
-    { x: -0.89, offset: 0 }, { x: -0.6, offset: 0 },
-    { x: -0.3, offset: 0 }, { x: 0, offset: 0 },
-    { x: 0.3, offset: 0 }, { x: 0.6, offset: 0 }, { x: 0.89, offset: 0 },
-  ],
-  STAGGERED_CLUSTERS: [
-    { x: 0.26, offset: 0 }, { x: 0.59, offset: 2 }, { x: 0.84, offset: 5 },
-    { x: -0.25, offset: 11 }, { x: -0.58, offset: 13 }, { x: -0.82, offset: 16 },
-  ],
-} satisfies Record<string, FormationPoint[]>;
-
 export const CONFIG = {
   tickRate: 60,
   runwayLength: 100,
@@ -35,7 +12,7 @@ export const CONFIG = {
   weapon: {
     baseDps: 22,
     baseArmy: 10,
-    alpha: 0.88,
+    alpha: 0.72,
     heavyDurationTicks: 600,
     shotgunFullDamageDepth: 48,
     shotgunFalloffDepth: 92,
@@ -48,111 +25,34 @@ export const CONFIG = {
     },
   },
   barrels: {
+    bombRadiusX:1.45,bombRadiusZ:16,
     speed: 17,
     radiusX: 0.14,
     radiusZ: 1.45,
-    bombRadiusX: 0.95,
-    bombRadiusZ: 18,
-    bombMinDamage: 85,
-    bombEnemyHpScale: 1.65,
-    hpScalePerSecond: 0.025,
-    opening: [
-      { tick: 145, depth: 48, x: 0.5, hp: 10, reward: 'ARMY' as const, value: 5 },
-      { tick: 445, depth: 54, x: 0.57, hp: 21, reward: 'WEAPON' as const, value: 0 },
-    ],
   },
-  split: {
-    firstTick: 1200,
-    periodTicks: 1500,
-    durationTicks: 660,
-    approachTicks: 330,
+  split:{
     railSpeed: 18,
     railHalfWidth: 0.038,
-    barrelSpacingTicks: 96,
-    barrelDepth: 63,
-    barrelX: 0.57,
-    bombX: 0.4,
-    supplies: [
-      { hp: 11, reward: 'ARMY' as const, value: 3 },
-      { hp: 21, reward: 'WEAPON' as const, value: 0 },
-      { hp: 32, reward: 'ARMY' as const, value: 8 },
-      { hp: 45, reward: 'WEAPON' as const, value: 1 },
-      { hp: 59, reward: 'BOMB' as const, value: 0 },
-    ],
-    waveSpacingTicks: 66,
-    waveCount: 7,
-    waveDepth: 63,
-    waveHpScale: 0.74,
-    wave: [
-      { x: 0.26, offset: 0 }, { x: 0.54, offset: 1 }, { x: 0.83, offset: 0 },
-      { x: 0.39, offset: 5 }, { x: 0.7, offset: 6 },
-    ],
   },
-  amplifier: {
-    firstTick: 2130,
-    periodTicks: 1860,
-    durationTicks: 540,
-    quietTicks: 210,
+  amplifier:{
     z: 18,
     innerX: 0.08,
     outerX: 0.92,
     multipliers: { supply: 2 as const, horde: 3 as const },
     cloneOffset: 0.034,
     cloneDamage: 0.85,
-    barrelDepth: 71,
-    barrelX: 0.55,
-    supplies: [
-      { tick: 0, hp: 95, reward: 'ARMY' as const, value: 12 },
-      { tick: 225, hp: 115, reward: 'WEAPON' as const, value: 0 },
-    ],
-    waveDepth: 70,
-    waveSpacingTicks: 92,
-    waveCount: 5,
-    waveHpScale: 0.9,
-    wave: [
-      { x: 0.24, offset: 0 }, { x: 0.51, offset: 0 }, { x: 0.81, offset: 1 },
-      { x: 0.38, offset: 5 }, { x: 0.68, offset: 5 }, { x: 0.87, offset: 9 },
-    ],
   },
-  gates: {
-    speed: 18,
-    intervalTicks: 165,
+  gates:{
+    speed:18,
     unitHp: 3,
-    earlyPenalty: 2,
-    earlyReward: 9,
-    regularPenalty: 4,
-    penaltyRange: 5,
-    regularReward: 20,
-    guardReward: 30,
     flipReward: 0,
-    startingReward: 2,
     multiplier: 2,
-    multiplierEvery: 5,
-    stageTicks: 1800,
-    multipliersPerStage: 1,
   },
   enemies: {
     speed: 16,
     radiusX: 0.125,
     radiusZ: 1.2,
     contactZ: 0.65,
-    guardLead: 16,
-    openingTicks: 900,
-    firstOpeningWave: 285,
-    openingInterval: 210,
-    openingDepth: 88,
-    openingPositions: [-0.69, 0.68],
-    openingOffsets: [0, 5],
-    openingHp: 5,
-    openingDamage: 2,
-    openingFirstDamage: 1,
-    baseHp: 14,
-    hpPerSecond: 1.08,
-    hpCurve: 1.32,
-    baseDamage: 3,
-    damageStepTicks: 720,
-    formations,
-    freeFormations: ['SINGLE_SIDE_HORDE', 'HORIZONTAL_WALL', 'STAGGERED_CLUSTERS'] as const,
   },
   random: {
     gatesSalt: 0x9e3779b9,

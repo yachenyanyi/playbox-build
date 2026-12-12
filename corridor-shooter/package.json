@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node offline.mjs",
+    "test": "node --test tests/game.test.mjs",
+    "balance": "node tests/balance.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {
+    "esbuild": "^0.25.12",
     "typescript": "^5.7.2",
     "vite": "^6.2.0"
   }
