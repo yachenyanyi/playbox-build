@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.codex-session
+.codex-last.log

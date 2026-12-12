@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0a111a">
+    <title>无限通道</title>
+    <script defer src="/tracker.js"></script>
+  </head>
+  <body>
+    <main id="game" aria-label="无限通道射击游戏">
+      <canvas id="field" aria-label="战场与战况"></canvas>
+      <header class="game-header">
+        <button id="mute" type="button" aria-pressed="false">静音</button>
+        <h1>无限通道</h1>
+      </header>
+      <button id="start" class="action start" type="button">点击、拖动或按键开始</button>
+      <section id="result" class="result" role="dialog" aria-modal="true" aria-label="本局结果" hidden>
+        <div class="result-card">
+          <dl>
+            <div><dt>生存时间</dt><dd id="survival"></dd></div>
+            <div><dt>击杀数</dt><dd id="kills"></dd></div>
+            <div><dt>死因</dt><dd id="cause"></dd></div>
+          </dl>
+          <button id="restart" class="action" type="button">立即重开</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
